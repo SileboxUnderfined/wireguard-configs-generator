@@ -12,20 +12,20 @@ def generate_keypair():
 
     return private_key, public_key
 
-def generate_client(address: str, allowed_ips: str, endpoint: str, endpoint_port: str, server_pubkey: str) -> str:
+def generate_client(address: str, settings: Settings) -> str:
     private_key, public_key = generate_keypair()
 
     result_text = ""
     result_text += "[Interface]\n"
     result_text += f"PrivateKey = {private_key}\n"
     result_text += f"# PublicKey = {public_key}\n"
-    result_text += f"Address = {address}\n"
+    result_text += f"Address = {address}/{settings.subnet.prefixlen}\n"
     result_text += f"DNS = 8.8.8.8\n"
     result_text += "\n"
     result_text += f"[Peer]\n"
-    result_text += f"PublicKey = {server_pubkey}\n"
-    result_text += f"AllowedIPs = {address}, {allowed_ips}\n"
-    result_text += f"Endpoint = {endpoint}:{endpoint_port}\n"
+    result_text += f"PublicKey = {settings.server_pubkey}\n"
+    result_text += f"AllowedIPs = {address}/32, {settings.allowed_ips}\n"
+    result_text += f"Endpoint = {settings.endpoint}:{settings.endpoint_port}\n"
     result_text += f"PersistentKeepalive = 25"
 
     return result_text
@@ -44,7 +44,7 @@ def generate_clients(settings: Settings, start_ip: IPv4Address, count: int):
             print(f"ip {next_ip} not in subnet. stopping")
             break
 
-        client_text = generate_client(str(next_ip), settings.allowed_ips, str(settings.endpoint), str(settings.endpoint_port), settings.server_pubkey)
+        client_text = generate_client(str(next_ip), settings)
 
         write_client(f"client_{i}.conf", client_text)
 
